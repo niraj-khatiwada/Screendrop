@@ -13,6 +13,7 @@ struct ScreenshotsSettingsPane: View {
     @AppStorage(ScreendropPreferences.captureDelaySecondsKey) private var captureDelaySeconds = 0
     @AppStorage(ScreendropPreferences.trimFullscreenMenuBarKey) private var trimFullscreenMenuBar = true
     @AppStorage(ScreendropPreferences.hideDesktopIconsKey) private var hideDesktopIcons = false
+    @AppStorage(ScreendropPreferences.annotateBeforeSavingKey) private var annotateBeforeSaving = false
     @AppStorage(ScreendropPreferences.screenshotFileNameTemplateKey) private var fileNameTemplate = ScreenshotFileNaming.defaultTemplate
 
     /// What the preview fills `{app}` and `{window}` with.
@@ -68,6 +69,13 @@ struct ScreenshotsSettingsPane: View {
                     SettingsControlLabel(
                         "Hide desktop icons",
                         detail: "Covers desktop icons and widgets with your wallpaper during fullscreen and area screenshots and screen recordings."
+                    )
+                }
+
+                Toggle(isOn: $annotateBeforeSaving) {
+                    SettingsControlLabel(
+                        "Annotate area captures before saving",
+                        detail: "Opens the annotation editor right after you draw an area. Press Return to save the annotated screenshot; closing without annotating saves the plain capture. No preview card is shown."
                     )
                 }
             }
