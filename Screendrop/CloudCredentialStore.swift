@@ -27,6 +27,13 @@ final class CloudCredentialStore {
     private let defaults = UserDefaults.standard
     private static let keychainService = "com.fayazahmed.Screendrop"
 
+    /// Personal-build switch: when false, no Keychain item is read,
+    /// written, or deleted. Unsigned local builds get a new signature
+    /// hash per rebuild, so the ACL prompt would repeat on every
+    /// launch; the upload token then lives only in memory for the
+    /// session and is forgotten on quit.
+    static let keychainEnabled = false
+
     // MARK: - Keys
 
     private enum Keys {
@@ -115,6 +122,7 @@ final class CloudCredentialStore {
     // MARK: - Keychain
 
     private static func setKeychainItem(key: String, value: String) {
+        guard keychainEnabled else { return }
         let data = Data(value.utf8)
 
         let query: [String: Any] = [
@@ -131,6 +139,7 @@ final class CloudCredentialStore {
     }
 
     private static func getKeychainItem(key: String) -> String? {
+        guard keychainEnabled else { return nil }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrAccount as String: key,
@@ -149,6 +158,7 @@ final class CloudCredentialStore {
     }
 
     private static func deleteKeychainItem(key: String) {
+        guard keychainEnabled else { return }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrAccount as String: key,
