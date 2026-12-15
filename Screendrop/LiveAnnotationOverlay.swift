@@ -73,23 +73,17 @@ final class LiveAnnotationOverlayPresenter {
         let toolbarSize = measuredSize(of: toolbar)
         let toolbarHeight = toolbarSize.height
         let below = selection.minY - 8 - toolbarHeight >= screen.visibleFrame.minY
-        let toolbarRect = CGRect(
+        var toolbarRect = CGRect(
             x: selection.midX - toolbarSize.width / 2,
             y: below ? selection.minY - 8 - toolbarHeight : selection.maxY + 8,
             width: toolbarSize.width,
             height: toolbarHeight
         )
-        var panelRect = selection.union(toolbarRect)
-        if panelRect.width <= screen.frame.width {
-            panelRect.origin.x = min(
-                max(panelRect.origin.x, screen.frame.minX),
-                screen.frame.maxX - panelRect.width)
-        }
-        if panelRect.height <= screen.frame.height {
-            panelRect.origin.y = min(
-                max(panelRect.origin.y, screen.frame.minY),
-                screen.frame.maxY - panelRect.height)
-        }
+        // The toolbar can be wider than the selection; keep it fully
+        // on screen (the panel itself spans the screen, below).
+        let maxToolbarX = max(screen.frame.minX + 8, screen.frame.maxX - toolbarSize.width - 8)
+        toolbarRect.origin.x = min(max(toolbarRect.minX, screen.frame.minX + 8), maxToolbarX)
+        let panelRect = screen.frame
 
         let view = LiveAnnotationOverlayView(
             model: session.model,
@@ -228,6 +222,17 @@ private struct LiveAnnotationOverlayView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            // Dim everything outside the selection so its edge reads
+            // clearly against any content behind the overlay.
+            Path { path in
+                path.addRect(CGRect(origin: .zero, size: panelSize))
+                path.addRect(CGRect(
+                    x: canvasOffset.x, y: canvasOffset.y,
+                    width: selectionSize.width, height: selectionSize.height))
+            }
+            .fill(Color.black.opacity(0.38), style: FillStyle(eoFill: true))
+            .allowsHitTesting(false)
+
             if let image = model.previewImage {
                 AnnotationCanvas(
                     model: model,
@@ -239,9 +244,13 @@ private struct LiveAnnotationOverlayView: View {
                 .offset(x: canvasOffset.x, y: canvasOffset.y)
                 .overlay {
                     Rectangle()
-                        .strokeBorder(.black.opacity(0.3), lineWidth: 1)
+                        .strokeBorder(.white.opacity(0.9), lineWidth: 1)
+                        .padding(-1.5)
                 }
-                .shadow(color: .black.opacity(0.35), radius: 14, y: 3)
+                .overlay {
+                    Rectangle()
+                        .strokeBorder(.black.opacity(0.5), lineWidth: 1.5)
+                }
             }
 
             LiveAnnotationToolbar(model: model, onFinish: onFinish)
