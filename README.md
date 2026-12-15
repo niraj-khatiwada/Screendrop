@@ -23,6 +23,12 @@ https://github.com/user-attachments/assets/c8d5636a-b03d-4b97-9ef1-e775df75117a
 > [!IMPORTANT]
 > Screendrop is under active development. Expect rough edges and occasional breaking changes
 
+> [!NOTE]
+> **Personal fork additions** (in this fork only, not upstream):
+> - Annotate area captures in place before saving: draw annotations right on the selected area, press Return to save, and the usual preview card appears afterwards (**Settings → Screenshots → "Annotate area captures before saving"**).
+> - A customizable **Open Library** global shortcut (**⌘⇧L** by default, **Settings → Shortcuts → General**).
+> - **D** selects the freehand draw tool in the annotation editor and the live overlay.
+
 
 <p>
   <a href="https://github.com/fayazara/Screendrop/releases/latest">Latest release</a>
