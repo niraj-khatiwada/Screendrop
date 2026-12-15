@@ -155,6 +155,7 @@ extension CaptureHotkeyAction {
         case .textCapture: "Copy text from screen"
         case .screenRecording: "Record screen"
         case .previousArea: "Capture previous area"
+        case .library: "Open library"
         }
     }
 
@@ -166,6 +167,7 @@ extension CaptureHotkeyAction {
         case .textCapture: "text.viewfinder"
         case .screenRecording: "record.circle"
         case .previousArea: "arrow.counterclockwise.square"
+        case .library: "square.grid.2x2"
         }
     }
 }

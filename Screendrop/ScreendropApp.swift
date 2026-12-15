@@ -48,8 +48,9 @@ struct ScreendropApp: App {
         .handlesExternalEvents(matching: [])
         .commands {
             CommandGroup(after: .newItem) {
+                // No shortcut here: the customizable global hotkey
+                // (Settings → Shortcuts, default ⌘⇧L) owns it.
                 Button("Show Library") { CaptureLibraryModel.shared.show() }
-                    .keyboardShortcut("l", modifiers: [.command, .shift])
             }
             CommandGroup(replacing: .help) {
                 Button("Welcome to Screendrop") { OnboardingWindowController.show() }

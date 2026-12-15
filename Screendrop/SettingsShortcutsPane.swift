@@ -28,6 +28,12 @@ struct ShortcutsSettingsPane: View {
             } footer: {
                 footer
             }
+
+            Section {
+                row(for: .library)
+            } header: {
+                Text("General")
+            }
         }
         .onAppear {
             reloadShortcuts()
@@ -94,6 +100,7 @@ struct ShortcutsSettingsPane: View {
         case .textCapture: "Capture Text"
         case .screenRecording: "Record Screen"
         case .previousArea: "Capture Previous Area"
+        case .library: "Open Library"
         }
     }
 
