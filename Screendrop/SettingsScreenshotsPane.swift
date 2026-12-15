@@ -75,7 +75,7 @@ struct ScreenshotsSettingsPane: View {
                 Toggle(isOn: $annotateBeforeSaving) {
                     SettingsControlLabel(
                         "Annotate area captures before saving",
-                        detail: "Opens the annotation editor right after you draw an area. Press Return to save the annotated screenshot; closing without annotating saves the plain capture. No preview card is shown."
+                        detail: "Draw annotations right on the selected area, then press Return to save. The usual preview card appears afterwards; closing without annotating saves the plain capture."
                     )
                 }
             }
