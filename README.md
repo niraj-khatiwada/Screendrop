@@ -28,6 +28,7 @@ https://github.com/user-attachments/assets/c8d5636a-b03d-4b97-9ef1-e775df75117a
 > - Annotate area captures in place before saving: draw annotations right on the selected area, press Return to save, and the usual preview card appears afterwards (**Settings → Screenshots → "Annotate area captures before saving"**).
 > - A customizable **Open Library** global shortcut (**⌘⇧L** by default, **Settings → Shortcuts → General**).
 > - **D** selects the freehand draw tool in the annotation editor and the live overlay.
+> - Whole-canvas zooms (background and card move together with the screen) with independent Snappy/Smooth settle motion for zooms and camera layouts — also submitted upstream as PR #108.
 
 
 <p>
