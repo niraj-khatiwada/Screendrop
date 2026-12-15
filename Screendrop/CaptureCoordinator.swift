@@ -30,6 +30,11 @@ final class CaptureCoordinator {
     /// capture was imported to in history, so awaitable capture callers
     /// (App Intents) can hand the finished file to their result.
     var onShowPreview: ((URL, CGDirectDisplayID?, CaptureSource?) -> URL)?
+
+    /// Opens the annotation editor on a still-unsaved area capture for
+    /// the annotate-before-saving flow. Never set for awaitable callers,
+    /// which need the imported file back immediately.
+    var onLiveAnnotate: ((URL) -> Void)?
     
     private init() {}
     
@@ -44,7 +49,7 @@ final class CaptureCoordinator {
     }
 
     func captureArea() {
-        Task { await performCaptureArea() }
+        Task { await performCaptureArea(allowLiveAnnotate: true) }
     }
 
     func captureText() {
@@ -74,7 +79,9 @@ final class CaptureCoordinator {
 
     @discardableResult
     func captureAreaAwaiting() async -> URL? {
-        await performCaptureArea()
+        // Shortcuts get the imported file back at once; the interactive
+        // editor would leave them waiting on a human.
+        await performCaptureArea(allowLiveAnnotate: false)
     }
 
     @discardableResult
@@ -125,7 +132,7 @@ final class CaptureCoordinator {
     }
 
     @discardableResult
-    private func performCaptureArea() async -> URL? {
+    private func performCaptureArea(allowLiveAnnotate: Bool) async -> URL? {
         // The self-timer is handled by screencapture's `-T` so the delay
         // happens *after* the area is drawn, not before.
         await DesktopIconsCover.shared.raise()
@@ -145,7 +152,10 @@ final class CaptureCoordinator {
             Self.logger.notice("Couldn't work out the drawn area; Capture Previous Area keeps the last one")
         }
         let displayID = ActiveDisplayResolver.activeDisplayID(preferPointer: true)
-        return finishCapture(url: url, displayID: displayID, source: source)
+        return finishCapture(
+            url: url, displayID: displayID, source: source,
+            liveAnnotate: allowLiveAnnotate && ScreendropPreferences.annotateBeforeSaving
+        )
     }
 
     /// Captures the area last drawn with Capture Area again, with no
@@ -156,7 +166,9 @@ final class CaptureCoordinator {
     private func performCapturePreviousArea() async -> URL? {
         guard let area = ScreendropPreferences.screenshotLastArea,
               let displayID = Self.display(containing: area) else {
-            return await performCaptureArea()
+            // Drawing a fresh area here is Capture Area, but this entry
+            // point is the rapid series-after-series path: never live.
+            return await performCaptureArea(allowLiveAnnotate: false)
         }
         CaptureShelfPresenter.shared.setTargetDisplay(displayID)
 
@@ -261,9 +273,19 @@ final class CaptureCoordinator {
 
     @discardableResult
     @MainActor
-    private func finishCapture(url: URL, displayID: CGDirectDisplayID?, source: CaptureSource?) -> URL {
+    private func finishCapture(
+        url: URL, displayID: CGDirectDisplayID?, source: CaptureSource?, liveAnnotate: Bool = false
+    ) -> URL {
         if ScreendropPreferences.playSounds {
             CaptureFeedbackSound.play()
+        }
+        if liveAnnotate, let onLiveAnnotate {
+            // The editor works on the temp capture and imports it on
+            // save; nothing reaches the Library or the shelf until it
+            // finishes (see LiveAnnotationCaptureRegistry).
+            LiveAnnotationCaptureRegistry.shared.begin(tempURL: url, source: source)
+            onLiveAnnotate(url)
+            return url
         }
         return showPreview(url: url, displayID: displayID, source: source)
     }

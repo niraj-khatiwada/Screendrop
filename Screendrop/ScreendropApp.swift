@@ -84,6 +84,9 @@ struct ScreendropApp: App {
         CaptureShelfPresenter.shared.onAnnotate = { [openWindow] url in
             openWindow(id: "ANNOTATION_EDITOR", value: url)
         }
+        CaptureCoordinator.shared.onLiveAnnotate = { [openWindow] url in
+            openWindow(id: "ANNOTATION_EDITOR", value: url)
+        }
         let openVideoEditor: (URL) -> Void = { [openWindow] url in
             let editorURL = ScreenshotHistoryStore.shared.editorURL(for: url)
             openWindow(id: "VIDEO_EDITOR", value: editorURL)
