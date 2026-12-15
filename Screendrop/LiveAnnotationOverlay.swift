@@ -176,6 +176,7 @@ final class LiveAnnotationOverlayPresenter {
     /// preferences, never a second editor open) and its panel is
     /// shown when the preview overlay preference is on.
     private func finishToShelf(url: URL) {
+        CaptureCoordinator.playCaptureSound()
         CaptureShelf.shared.add(url: url, suppressAnnotate: true)
         if AfterCaptureActions.isEnabled(.showOverlay, for: .screenshot) {
             CaptureShelfPresenter.shared.show(displayID: nil)

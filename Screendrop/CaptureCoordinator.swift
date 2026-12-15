@@ -278,16 +278,23 @@ final class CaptureCoordinator {
     private func finishCapture(
         url: URL, displayID: CGDirectDisplayID?, source: CaptureSource?, liveAnnotateRect: CGRect? = nil
     ) -> URL {
-        if ScreendropPreferences.playSounds {
-            CaptureFeedbackSound.play()
-        }
         if let liveAnnotateRect, let onLiveAnnotate {
             // Annotate in place on the still-unsaved capture; the
-            // overlay's finish imports it and shows the usual shelf.
+            // overlay plays the capture sound when it finishes and
+            // saves, not now.
             onLiveAnnotate(url, liveAnnotateRect, source)
             return url
         }
+        Self.playCaptureSound()
         return showPreview(url: url, displayID: displayID, source: source)
+    }
+
+    /// The capture sound, for finishes that happen away from
+    /// `finishCapture` (the live annotation overlay, on save).
+    static func playCaptureSound() {
+        if ScreendropPreferences.playSounds {
+            CaptureFeedbackSound.play()
+        }
     }
 
     @discardableResult
