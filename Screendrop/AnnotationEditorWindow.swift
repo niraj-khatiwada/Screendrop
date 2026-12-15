@@ -23,6 +23,9 @@ struct AnnotationEditorWindow: View {
     @State private var isSaving = false
     @State private var isUploading = false
     @State private var closeGuard = EditorCloseGuard()
+    /// The temp capture behind this edit when it was opened by the
+    /// annotate-before-saving flow; nil for Library-backed edits.
+    @State private var liveTempURL: URL?
     @State private var didCopyLink = false
     @State private var saveFlash = false
     @State private var isToolbarShareOptionsPresented = false
@@ -46,6 +49,7 @@ struct AnnotationEditorWindow: View {
             .task(id: url) {
                 clearInspectorFocus()
                 model.load(url: url, dismiss: dismissWindow)
+                liveTempURL = LiveAnnotationCaptureRegistry.shared.isPending(url) ? url : nil
             }
             .onAppear {
                 Task { await wallpaperStore.reload() }
@@ -53,6 +57,12 @@ struct AnnotationEditorWindow: View {
             }
             .onDisappear {
                 closeGuard.detach()
+                if let liveTempURL, LiveAnnotationCaptureRegistry.shared.isPending(liveTempURL) {
+                    // Closed without finishing and with nothing left
+                    // uncommitted to prompt about: the capture counts,
+                    // saved plain exactly as a normal capture would be.
+                    completeLiveCapture(resultURL: nil)
+                }
                 model.releaseEditorResources()
                 AnnotationEditorActivationPolicy.leave(restorePreview: true)
             }
@@ -88,6 +98,12 @@ struct AnnotationEditorWindow: View {
                 isEnabled: { !model.isCommitting },
                 onDelete: model.deleteSelectedAnnotation,
                 onSave: saveEdits,
+                onFinishLiveCapture: {
+                    guard liveTempURL != nil, !isBusy, !model.isCropping,
+                          model.editingTextID == nil else { return false }
+                    finishEditing()
+                    return true
+                },
                 onUndo: model.undo,
                 onRedo: model.redo,
                 onSelectAll: model.selectAllAnnotations,
@@ -457,10 +473,19 @@ struct AnnotationEditorWindow: View {
             do {
                 guard let sourceURL = model.sourceURL,
                       let resultURL = try await model.commitEdits() else { return }
-                _ = CaptureShelf.shared.applyAnnotation(
-                    originalURL: sourceURL,
-                    historyURL: resultURL
-                )
+                if let liveTempURL {
+                    // A checkpoint save imports the capture; keep
+                    // editing on the Library file so the next save
+                    // updates it instead of importing a duplicate.
+                    model.sourceURL = resultURL
+                    LiveAnnotationCaptureRegistry.shared.markImported(
+                        tempURL: liveTempURL, importedURL: resultURL)
+                } else {
+                    _ = CaptureShelf.shared.applyAnnotation(
+                        originalURL: sourceURL,
+                        historyURL: resultURL
+                    )
+                }
                 saveFlash = true
                 try? await Task.sleep(for: .seconds(1.4))
                 saveFlash = false
@@ -468,6 +493,16 @@ struct AnnotationEditorWindow: View {
                 model.errorMessage = "Failed to save annotation: \(error.localizedDescription)"
             }
         }
+    }
+
+    /// Resolves a live capture's Library file through the registry
+    /// (annotated commit result, checkpoint import, or the plain temp
+    /// capture), runs its finish actions, and clears the live state.
+    private func completeLiveCapture(resultURL: URL?) {
+        guard let liveTempURL else { return }
+        LiveAnnotationCaptureRegistry.shared.finish(
+            tempURL: liveTempURL, annotatedResultURL: resultURL)
+        self.liveTempURL = nil
     }
 
     private func finishEditing() {
@@ -483,7 +518,13 @@ struct AnnotationEditorWindow: View {
         isFinishing = true
         Task {
             do {
-                if let resultURL = try await model.commitEdits() {
+                if liveTempURL != nil {
+                    // Live capture: committing imports the annotated
+                    // result (or keeps the plain capture when nothing
+                    // was drawn). No shelf card appears for it.
+                    let resultURL = try await model.commitEdits()
+                    completeLiveCapture(resultURL: resultURL)
+                } else if let resultURL = try await model.commitEdits() {
                     let updatedExistingPreview = CaptureShelf.shared.applyAnnotation(
                         originalURL: sourceURL,
                         historyURL: resultURL,
@@ -520,8 +561,15 @@ struct AnnotationEditorWindow: View {
             case .save:
                 Task {
                     do {
-                        if let sourceURL = model.sourceURL,
-                           let resultURL = try await model.commitEdits() {
+                        var resultURL: URL?
+                        if model.sourceURL != nil {
+                            resultURL = try await model.commitEdits()
+                        }
+                        if let tempURL = LiveAnnotationCaptureRegistry.shared
+                            .tempURL(forSource: model.sourceURL) {
+                            LiveAnnotationCaptureRegistry.shared.finish(
+                                tempURL: tempURL, annotatedResultURL: resultURL)
+                        } else if let sourceURL = model.sourceURL, let resultURL {
                             _ = CaptureShelf.shared.applyAnnotation(
                                 originalURL: sourceURL,
                                 historyURL: resultURL
@@ -535,6 +583,14 @@ struct AnnotationEditorWindow: View {
                     }
                 }
             case .discard:
+                // For a live capture, discarding the annotations keeps
+                // the plain capture, importing it now if no checkpoint
+                // save did.
+                if let tempURL = LiveAnnotationCaptureRegistry.shared
+                    .tempURL(forSource: model.sourceURL) {
+                    LiveAnnotationCaptureRegistry.shared.finish(
+                        tempURL: tempURL, annotatedResultURL: nil)
+                }
                 model.releaseEditorResources()
                 done()
             case .delete, .cancel:
