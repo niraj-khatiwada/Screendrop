@@ -241,7 +241,9 @@ private struct LiveAnnotationOverlayView: View {
                     fitsExactFrame: true
                 )
                 .frame(width: selectionSize.width, height: selectionSize.height)
-                .offset(x: canvasOffset.x, y: canvasOffset.y)
+                // Borders attach before the offset so they ride along
+                // with the canvas; an overlay after .offset aligns to
+                // the unshifted layout frame instead.
                 .overlay {
                     Rectangle()
                         .strokeBorder(.white.opacity(0.9), lineWidth: 1)
@@ -251,6 +253,7 @@ private struct LiveAnnotationOverlayView: View {
                     Rectangle()
                         .strokeBorder(.black.opacity(0.5), lineWidth: 1.5)
                 }
+                .offset(x: canvasOffset.x, y: canvasOffset.y)
             }
 
             LiveAnnotationToolbar(model: model, onFinish: onFinish)
