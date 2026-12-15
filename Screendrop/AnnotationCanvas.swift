@@ -51,6 +51,10 @@ struct AnnotationCanvas: View {
     @Bindable var model: AnnotationEditorModel
     let image: NSImage
     let onEditorInteraction: () -> Void
+    /// Fits the image exactly into the proposed size with no insets or
+    /// dock reserve, for hosts (the live capture overlay) whose frame
+    /// already is the image's screen frame.
+    var fitsExactFrame = false
 
     @Environment(\.displayScale) private var displayScale
     @State private var hasActiveInteraction = false
@@ -247,9 +251,9 @@ struct AnnotationCanvas: View {
             canvasSize: model.canvasPixelSize,
             viewportSize: size,
             displayScale: displayScale,
-            fitInsets: CGSize(width: 34 + cropMargin, height: 28 + cropMargin),
-            bottomReserve: AnnotationToolDock.canvasReserve,
-            overscroll: cropMargin
+            fitInsets: fitsExactFrame ? .zero : CGSize(width: 34 + cropMargin, height: 28 + cropMargin),
+            bottomReserve: fitsExactFrame ? 0 : AnnotationToolDock.canvasReserve,
+            overscroll: fitsExactFrame ? 0 : cropMargin
         ))
         return viewport
     }

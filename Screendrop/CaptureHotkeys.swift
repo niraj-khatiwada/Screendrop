@@ -153,6 +153,7 @@ enum CaptureHotkeyAction: String, CaseIterable, Identifiable {
     case screenRecording
     case textCapture
     case previousArea
+    case library
 
     var id: Self { self }
 
@@ -164,6 +165,7 @@ enum CaptureHotkeyAction: String, CaseIterable, Identifiable {
         case .screenRecording: 4
         case .textCapture: 5
         case .previousArea: 6
+        case .library: 7
         }
     }
 
@@ -175,6 +177,7 @@ enum CaptureHotkeyAction: String, CaseIterable, Identifiable {
         case .screenRecording: "Screen Recording"
         case .textCapture: "Capture Text"
         case .previousArea: "Previous Area"
+        case .library: "Open Library"
         }
     }
 
@@ -192,6 +195,8 @@ enum CaptureHotkeyAction: String, CaseIterable, Identifiable {
             HotkeyShortcut(modifiers: [.option], keyCode: Int(kVK_ANSI_5))
         case .previousArea:
             HotkeyShortcut(modifiers: [.option], keyCode: Int(kVK_ANSI_6))
+        case .library:
+            HotkeyShortcut(modifiers: [.command, .shift], keyCode: Int(kVK_ANSI_L))
         }
     }
 
@@ -209,6 +214,8 @@ enum CaptureHotkeyAction: String, CaseIterable, Identifiable {
             ScreendropPreferences.textCaptureHotkeyKey
         case .previousArea:
             ScreendropPreferences.previousAreaHotkeyKey
+        case .library:
+            ScreendropPreferences.libraryHotkeyKey
         }
     }
 
@@ -236,6 +243,8 @@ enum CaptureHotkeyAction: String, CaseIterable, Identifiable {
             CaptureCoordinator.shared.captureText()
         case .previousArea:
             CaptureCoordinator.shared.capturePreviousArea()
+        case .library:
+            CaptureLibraryModel.shared.show()
         }
     }
 }

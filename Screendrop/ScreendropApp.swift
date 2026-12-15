@@ -48,8 +48,9 @@ struct ScreendropApp: App {
         .handlesExternalEvents(matching: [])
         .commands {
             CommandGroup(after: .newItem) {
+                // No shortcut here: the customizable global hotkey
+                // (Settings → Shortcuts, default ⌘⇧L) owns it.
                 Button("Show Library") { CaptureLibraryModel.shared.show() }
-                    .keyboardShortcut("l", modifiers: [.command, .shift])
             }
             CommandGroup(replacing: .help) {
                 Button("Welcome to Screendrop") { OnboardingWindowController.show() }
@@ -83,6 +84,9 @@ struct ScreendropApp: App {
         }
         CaptureShelfPresenter.shared.onAnnotate = { [openWindow] url in
             openWindow(id: "ANNOTATION_EDITOR", value: url)
+        }
+        CaptureCoordinator.shared.onLiveAnnotate = { url, rect, source in
+            LiveAnnotationOverlayPresenter.shared.present(tempURL: url, source: source, quartzRect: rect)
         }
         let openVideoEditor: (URL) -> Void = { [openWindow] url in
             let editorURL = ScreenshotHistoryStore.shared.editorURL(for: url)

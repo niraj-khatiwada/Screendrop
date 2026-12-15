@@ -55,12 +55,13 @@ struct MenuBarView: View {
 
             Divider()
 
+            // No shortcut here: the customizable global hotkey
+            // (Settings → Shortcuts, default ⌘⇧L) owns it.
             Button {
                 CaptureLibraryModel.shared.show()
             } label: {
                 Label("Open Library", systemImage: "square.grid.2x2")
             }
-            .keyboardShortcut("l", modifiers: [.command, .shift])
 
             Menu {
                 projectsMenuContent

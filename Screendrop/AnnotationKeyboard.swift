@@ -10,6 +10,13 @@ struct AnnotationKeyCommandHandler: NSViewRepresentable {
     let isEnabled: () -> Bool
     let onDelete: () -> Void
     let onSave: () -> Void
+    /// Return outside text editing and cropping; answers true when it
+    /// handled the key (a live capture finishing), so Return keeps its
+    /// other meanings everywhere else.
+    var onFinishLiveCapture: (() -> Bool)? = nil
+    /// Escape outside text editing and cropping (crop mode keeps its
+    /// own Escape handling above).
+    var onEscape: (() -> Void)? = nil
     let onUndo: () -> Void
     let onRedo: () -> Void
     let onSelectAll: () -> Void
@@ -38,6 +45,8 @@ struct AnnotationKeyCommandHandler: NSViewRepresentable {
         view.isEnabled = isEnabled
         view.onDelete = onDelete
         view.onSave = onSave
+        view.onFinishLiveCapture = onFinishLiveCapture
+        view.onEscape = onEscape
         view.onUndo = onUndo
         view.onRedo = onRedo
         view.onSelectAll = onSelectAll
@@ -58,6 +67,8 @@ final class AnnotationKeyCommandHandlerView: NSView {
     var isEnabled: (() -> Bool)?
     var onDelete: (() -> Void)?
     var onSave: (() -> Void)?
+    var onFinishLiveCapture: (() -> Bool)?
+    var onEscape: (() -> Void)?
     var onUndo: (() -> Void)?
     var onRedo: (() -> Void)?
     var onSelectAll: (() -> Void)?
@@ -123,6 +134,15 @@ final class AnnotationKeyCommandHandlerView: NSView {
                 if Self.isUndo(event) || Self.isRedo(event) {
                     return event
                 }
+                return nil
+            }
+
+            if Self.isReturn(event), self.onFinishLiveCapture?() == true {
+                return nil
+            }
+
+            if Self.isEscape(event), let onEscape = self.onEscape {
+                onEscape()
                 return nil
             }
 
@@ -275,6 +295,7 @@ final class AnnotationKeyCommandHandlerView: NSView {
 
         switch character {
         case "r": return .rectangle
+        case "d": return .freehand
         case "o": return .ellipse
         case "t": return .text
         case "l": return .line

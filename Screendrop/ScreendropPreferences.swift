@@ -22,6 +22,7 @@ enum ScreendropPreferences {
     static let areaHotkeyKey = "captureHotkey.area"
     static let textCaptureHotkeyKey = "captureHotkey.textCapture"
     static let previousAreaHotkeyKey = "captureHotkey.previousArea"
+    static let libraryHotkeyKey = "captureHotkey.library"
     static let screenRecordingHotkeyKey = "captureHotkey.screenRecording"
     static let playSoundsKey = "playSounds"
     static let showMenuBarIconKey = "showMenuBarIcon"
@@ -43,6 +44,10 @@ enum ScreendropPreferences {
     static let startingToolLastUsed = "lastUsed"
     static let trimFullscreenMenuBarKey = "trimFullscreenMenuBar"
     static let hideDesktopIconsKey = "hideDesktopIcons"
+    /// After an area capture, open the annotation editor on the still
+    /// unsaved capture instead of importing it and showing the shelf;
+    /// saving there imports the annotated result.
+    static let annotateBeforeSavingKey = "annotateBeforeSaving"
     static let screenshotFileNameTemplateKey = "screenshotFileNameTemplate"
     /// The last area drawn for a screenshot, as `[x, y, width, height]` in
     /// global Quartz points (top-left origin), for Capture Previous Area.
@@ -68,6 +73,10 @@ enum ScreendropPreferences {
 
     static var autoSave: Bool {
         UserDefaults.standard.bool(forKey: autoSaveKey)
+    }
+
+    static var annotateBeforeSaving: Bool {
+        UserDefaults.standard.bool(forKey: annotateBeforeSavingKey)
     }
 
     static var saveButtonUsesConfiguredFolder: Bool {

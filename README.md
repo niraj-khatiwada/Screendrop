@@ -23,6 +23,12 @@ https://github.com/user-attachments/assets/c8d5636a-b03d-4b97-9ef1-e775df75117a
 > [!IMPORTANT]
 > Screendrop is under active development. Expect rough edges and occasional breaking changes
 
+> [!NOTE]
+> **Personal fork additions** (in this fork only, not upstream):
+> - Annotate area captures in place before saving: draw annotations right on the selected area, press Return to save, and the usual preview card appears afterwards (**Settings → Screenshots → "Annotate area captures before saving"**).
+> - A customizable **Open Library** global shortcut (**⌘⇧L** by default, **Settings → Shortcuts → General**).
+> - **D** selects the freehand draw tool in the annotation editor and the live overlay.
+
 
 <p>
   <a href="https://github.com/fayazara/Screendrop/releases/latest">Latest release</a>
@@ -174,7 +180,7 @@ The browser uses reusable AppKit collection cells, background package discovery,
 - Recording previews, copies, and exports resolve the edited deliverable, including the cursor and camera. Preparing an uncached recording can take time; Library shows the operation in its status bar.
 - **Move to Trash** includes the capture's edits and recording tracks. Close a capture's editor first. Exported copies and cloud links are unaffected; deleting a cloud copy is a separate inspector action.
 
-Normal launches open Library, with a Dock icon while regular windows are open. Launch at login stays quietly in the menu bar. Open Library again from the menu bar, Finder, Spotlight, or **Command-Shift-L**. Closing it leaves capture shortcuts and the menu bar available. **Command-Option-I** toggles the inspector.
+Normal launches open Library, with a Dock icon while regular windows are open. Launch at login stays quietly in the menu bar. Open Library again from the menu bar, Finder, Spotlight, or its global shortcut (**Command-Shift-L** by default, customizable alongside the capture shortcuts in **Settings → Shortcuts**). Closing it leaves capture shortcuts and the menu bar available. **Command-Option-I** toggles the inspector.
 
 ### Open Images from Finder
 

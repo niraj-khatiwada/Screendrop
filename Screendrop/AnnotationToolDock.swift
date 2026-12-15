@@ -16,6 +16,7 @@ struct AnnotationToolDock: View {
     @Bindable var model: AnnotationEditorModel
     let onEditorAction: () -> Void
     var canCrop = true
+    var showsCrop = true
     let onCrop: () -> Void
     /// Shared with the crop bar, so the dock morphs into it and back.
     let glass: Namespace.ID
@@ -54,17 +55,19 @@ struct AnnotationToolDock: View {
 
             autoRedactMenu
 
-            separator
+            if showsCrop {
+                separator
 
-            AnnotationDockButton(
-                systemImage: "crop",
-                title: "Crop",
-                help: "Crop the screenshot (C)"
-            ) {
-                onEditorAction()
-                onCrop()
+                AnnotationDockButton(
+                    systemImage: "crop",
+                    title: "Crop",
+                    help: "Crop the screenshot (C)"
+                ) {
+                    onEditorAction()
+                    onCrop()
+                }
+                .disabled(!canCrop)
             }
-            .disabled(!canCrop)
         }
         .padding(.horizontal, 5)
         .frame(height: Self.height)
@@ -161,6 +164,7 @@ private extension AnnotationTool {
         switch self {
         case .select: "H"
         case .rectangle: "R"
+        case .freehand: "D"
         case .ellipse: "O"
         case .text: "T"
         case .line: "L"

@@ -30,6 +30,12 @@ final class CaptureCoordinator {
     /// capture was imported to in history, so awaitable capture callers
     /// (App Intents) can hand the finished file to their result.
     var onShowPreview: ((URL, CGDirectDisplayID?, CaptureSource?) -> URL)?
+
+    /// Presents the in-place annotation overlay for a still-unsaved
+    /// area capture (temp URL plus the drawn rect in global Quartz
+    /// points). Never used for awaitable callers, which need the
+    /// imported file back immediately.
+    var onLiveAnnotate: ((URL, CGRect, CaptureSource?) -> Void)?
     
     private init() {}
     
@@ -44,7 +50,7 @@ final class CaptureCoordinator {
     }
 
     func captureArea() {
-        Task { await performCaptureArea() }
+        Task { await performCaptureArea(allowLiveAnnotate: true) }
     }
 
     func captureText() {
@@ -74,7 +80,9 @@ final class CaptureCoordinator {
 
     @discardableResult
     func captureAreaAwaiting() async -> URL? {
-        await performCaptureArea()
+        // Shortcuts get the imported file back at once; the interactive
+        // overlay would leave them waiting on a human.
+        await performCaptureArea(allowLiveAnnotate: false)
     }
 
     @discardableResult
@@ -125,7 +133,7 @@ final class CaptureCoordinator {
     }
 
     @discardableResult
-    private func performCaptureArea() async -> URL? {
+    private func performCaptureArea(allowLiveAnnotate: Bool) async -> URL? {
         // The self-timer is handled by screencapture's `-T` so the delay
         // happens *after* the area is drawn, not before.
         await DesktopIconsCover.shared.raise()
@@ -137,15 +145,19 @@ final class CaptureCoordinator {
         )
         let source = probe.finish(.area)
         guard let url = captured else { return nil }
-        if let pixelSize = ScreenshotImageLoader.imageSize(at: url),
-           let area = probe.drawnArea(imagePixelSize: pixelSize) {
-            ScreendropPreferences.screenshotLastArea = area
-            Self.logger.debug("Saved previous area \(area.debugDescription, privacy: .public)")
+        let drawnArea = ScreenshotImageLoader.imageSize(at: url)
+            .flatMap { probe.drawnArea(imagePixelSize: $0) }
+        if let drawnArea {
+            ScreendropPreferences.screenshotLastArea = drawnArea
+            Self.logger.debug("Saved previous area \(drawnArea.debugDescription, privacy: .public)")
         } else {
             Self.logger.notice("Couldn't work out the drawn area; Capture Previous Area keeps the last one")
         }
         let displayID = ActiveDisplayResolver.activeDisplayID(preferPointer: true)
-        return finishCapture(url: url, displayID: displayID, source: source)
+        return finishCapture(
+            url: url, displayID: displayID, source: source,
+            liveAnnotateRect: allowLiveAnnotate && ScreendropPreferences.annotateBeforeSaving ? drawnArea : nil
+        )
     }
 
     /// Captures the area last drawn with Capture Area again, with no
@@ -156,7 +168,9 @@ final class CaptureCoordinator {
     private func performCapturePreviousArea() async -> URL? {
         guard let area = ScreendropPreferences.screenshotLastArea,
               let displayID = Self.display(containing: area) else {
-            return await performCaptureArea()
+            // Drawing a fresh area here is Capture Area, but this entry
+            // point is the rapid series-after-series path: never live.
+            return await performCaptureArea(allowLiveAnnotate: false)
         }
         CaptureShelfPresenter.shared.setTargetDisplay(displayID)
 
@@ -261,11 +275,26 @@ final class CaptureCoordinator {
 
     @discardableResult
     @MainActor
-    private func finishCapture(url: URL, displayID: CGDirectDisplayID?, source: CaptureSource?) -> URL {
+    private func finishCapture(
+        url: URL, displayID: CGDirectDisplayID?, source: CaptureSource?, liveAnnotateRect: CGRect? = nil
+    ) -> URL {
+        if let liveAnnotateRect, let onLiveAnnotate {
+            // Annotate in place on the still-unsaved capture; the
+            // overlay plays the capture sound when it finishes and
+            // saves, not now.
+            onLiveAnnotate(url, liveAnnotateRect, source)
+            return url
+        }
+        Self.playCaptureSound()
+        return showPreview(url: url, displayID: displayID, source: source)
+    }
+
+    /// The capture sound, for finishes that happen away from
+    /// `finishCapture` (the live annotation overlay, on save).
+    static func playCaptureSound() {
         if ScreendropPreferences.playSounds {
             CaptureFeedbackSound.play()
         }
-        return showPreview(url: url, displayID: displayID, source: source)
     }
 
     @discardableResult
