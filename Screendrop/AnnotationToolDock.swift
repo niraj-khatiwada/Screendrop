@@ -164,6 +164,7 @@ private extension AnnotationTool {
         switch self {
         case .select: "H"
         case .rectangle: "R"
+        case .freehand: "D"
         case .ellipse: "O"
         case .text: "T"
         case .line: "L"

@@ -14,11 +14,13 @@
 //
 
 import AppKit
+import OSLog
 import SwiftUI
 
 @MainActor
 final class LiveAnnotationOverlayPresenter {
     static let shared = LiveAnnotationOverlayPresenter()
+    private static let logger = Logger(subsystem: "com.fayazahmed.Screendrop", category: "LiveOverlay")
 
     private final class Session {
         let id = UUID()
@@ -44,6 +46,7 @@ final class LiveAnnotationOverlayPresenter {
     /// finished capture whenever the overlay cannot be shown, so the
     /// screenshot is never lost.
     func present(tempURL: URL, source: CaptureSource?, quartzRect: CGRect) {
+        Self.logger.info("present temp=\(tempURL.lastPathComponent, privacy: .public) rect=\(quartzRect.debugDescription, privacy: .public)")
         if let active = session {
             if active.isFinishing {
                 finishPlainNow(tempURL: tempURL, source: source)
@@ -131,12 +134,18 @@ final class LiveAnnotationOverlayPresenter {
         let model = session.model
         let tempURL = session.tempURL
         let source = session.source
+        Self.logger.info("finish apply=\(applyAnnotations) shapes=\(session.model.shapes.count) hasUnsaved=\(session.model.hasUnsavedChanges)")
         Task { @MainActor in
             var finalURL: URL?
             if applyAnnotations {
                 // A failed render keeps the plain capture rather than
                 // losing it.
-                finalURL = (try? await model.commitEdits()) ?? nil
+                do {
+                    finalURL = try await model.commitEdits()
+                } catch {
+                    Self.logger.error("commitEdits failed: \(error.localizedDescription, privacy: .public)")
+                }
+                Self.logger.info("commitEdits -> \(finalURL?.lastPathComponent ?? "nil", privacy: .public)")
             }
             let resolved = finalURL
                 ?? ScreenshotHistoryStore.shared.importScreenshot(from: tempURL, source: source)

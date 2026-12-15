@@ -295,6 +295,7 @@ final class AnnotationKeyCommandHandlerView: NSView {
 
         switch character {
         case "r": return .rectangle
+        case "d": return .freehand
         case "o": return .ellipse
         case "t": return .text
         case "l": return .line
