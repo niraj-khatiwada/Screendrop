@@ -143,7 +143,7 @@ final class LiveAnnotationOverlayPresenter {
             }
             let resolved = finalURL
                 ?? ScreenshotHistoryStore.shared.importScreenshot(from: tempURL, source: source)
-            CaptureShelf.shared.add(url: resolved, suppressAnnotate: true)
+            finishToShelf(url: resolved)
             if tempURL.standardizedFileURL != resolved.standardizedFileURL {
                 try? FileManager.default.removeItem(at: tempURL)
             }
@@ -159,7 +159,7 @@ final class LiveAnnotationOverlayPresenter {
         session.isFinishing = true
         let finalURL = ScreenshotHistoryStore.shared.importScreenshot(
             from: session.tempURL, source: session.source)
-        CaptureShelf.shared.add(url: finalURL, suppressAnnotate: true)
+        finishToShelf(url: finalURL)
         try? FileManager.default.removeItem(at: session.tempURL)
         session.model.releaseEditorResources()
         closePanel()
@@ -167,8 +167,19 @@ final class LiveAnnotationOverlayPresenter {
 
     private func finishPlainNow(tempURL: URL, source: CaptureSource?) {
         let finalURL = ScreenshotHistoryStore.shared.importScreenshot(from: tempURL, source: source)
-        CaptureShelf.shared.add(url: finalURL, suppressAnnotate: true)
+        finishToShelf(url: finalURL)
         try? FileManager.default.removeItem(at: tempURL)
+    }
+
+    /// Hands the finished capture to the shelf exactly like a normal
+    /// capture: the card is added (running copy/save/upload/pin per
+    /// preferences, never a second editor open) and its panel is
+    /// shown when the preview overlay preference is on.
+    private func finishToShelf(url: URL) {
+        CaptureShelf.shared.add(url: url, suppressAnnotate: true)
+        if AfterCaptureActions.isEnabled(.showOverlay, for: .screenshot) {
+            CaptureShelfPresenter.shared.show(displayID: nil)
+        }
     }
 
     private func closePanel() {
