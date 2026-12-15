@@ -13,7 +13,10 @@ struct AnnotationKeyCommandHandler: NSViewRepresentable {
     /// Return outside text editing and cropping; answers true when it
     /// handled the key (a live capture finishing), so Return keeps its
     /// other meanings everywhere else.
-    let onFinishLiveCapture: (() -> Bool)?
+    var onFinishLiveCapture: (() -> Bool)? = nil
+    /// Escape outside text editing and cropping (crop mode keeps its
+    /// own Escape handling above).
+    var onEscape: (() -> Void)? = nil
     let onUndo: () -> Void
     let onRedo: () -> Void
     let onSelectAll: () -> Void
@@ -43,6 +46,7 @@ struct AnnotationKeyCommandHandler: NSViewRepresentable {
         view.onDelete = onDelete
         view.onSave = onSave
         view.onFinishLiveCapture = onFinishLiveCapture
+        view.onEscape = onEscape
         view.onUndo = onUndo
         view.onRedo = onRedo
         view.onSelectAll = onSelectAll
@@ -64,6 +68,7 @@ final class AnnotationKeyCommandHandlerView: NSView {
     var onDelete: (() -> Void)?
     var onSave: (() -> Void)?
     var onFinishLiveCapture: (() -> Bool)?
+    var onEscape: (() -> Void)?
     var onUndo: (() -> Void)?
     var onRedo: (() -> Void)?
     var onSelectAll: (() -> Void)?
@@ -133,6 +138,11 @@ final class AnnotationKeyCommandHandlerView: NSView {
             }
 
             if Self.isReturn(event), self.onFinishLiveCapture?() == true {
+                return nil
+            }
+
+            if Self.isEscape(event), let onEscape = self.onEscape {
+                onEscape()
                 return nil
             }
 

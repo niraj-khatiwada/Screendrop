@@ -724,25 +724,6 @@ final class CaptureShelf {
         flash(.compressed(summary: result.displaySummary), on: item.id)
     }
 
-    /// The finish actions for a live-annotated area capture: the same
-    /// copy, save-to-folder, upload, and pin choices as a normal
-    /// capture, run on the finished result, without a shelf card and
-    /// without opening the editor a second time.
-    func runLiveFinishActions(url: URL) {
-        if AfterCaptureActions.isEnabled(.save, for: .screenshot) {
-            _ = saveToDefaultLocation(from: url)
-        }
-        if AfterCaptureActions.isEnabled(.copy, for: .screenshot) {
-            _ = copyImageToClipboard(url)
-        }
-        if AfterCaptureActions.isEnabled(.upload, for: .screenshot) {
-            uploadUnattended(url)
-        }
-        if AfterCaptureActions.isEnabled(.pin, for: .screenshot) {
-            PinnedScreenshotPresenter.shared.pin(url: url)
-        }
-    }
-
     /// Runs the after-capture actions other than Save, which the caller does
     /// so it can keep the saved URL on the card.
     private func runAfterCaptureActions(type: AfterCaptureType, url: URL, itemID: ShelfItem.ID?) {
