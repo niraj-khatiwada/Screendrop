@@ -147,8 +147,9 @@ final class CaptureShelf {
     // MARK: - Adding
 
     /// A fresh screenshot. Runs the after-capture actions whether or not the
-    /// shelf is set to show it.
-    func add(url: URL) {
+    /// shelf is set to show it. `suppressAnnotate` skips the
+    /// open-in-editor action for captures that were just annotated live.
+    func add(url: URL, suppressAnnotate: Bool = false) {
         let showsCard = AfterCaptureActions.isEnabled(.showOverlay, for: .screenshot)
         let savedURL = AfterCaptureActions.isEnabled(.save, for: .screenshot)
             ? saveToDefaultLocation(from: url)
@@ -157,13 +158,13 @@ final class CaptureShelf {
         guard showsCard,
               let thumbnail = ScreenshotImageLoader.downsampledImage(at: url, maxPixelSize: Self.thumbnailPixelSize)
         else {
-            runAfterCaptureActions(type: .screenshot, url: url, itemID: nil)
+            runAfterCaptureActions(type: .screenshot, url: url, itemID: nil, suppressAnnotate: suppressAnnotate)
             return
         }
 
         let item = ShelfItem(url: url, thumbnail: thumbnail, savedURL: savedURL)
         insert(item)
-        runAfterCaptureActions(type: .screenshot, url: url, itemID: item.id)
+        runAfterCaptureActions(type: .screenshot, url: url, itemID: item.id, suppressAnnotate: suppressAnnotate)
         scheduleAutoClose(id: item.id)
     }
 
@@ -726,7 +727,9 @@ final class CaptureShelf {
 
     /// Runs the after-capture actions other than Save, which the caller does
     /// so it can keep the saved URL on the card.
-    private func runAfterCaptureActions(type: AfterCaptureType, url: URL, itemID: ShelfItem.ID?) {
+    private func runAfterCaptureActions(
+        type: AfterCaptureType, url: URL, itemID: ShelfItem.ID?, suppressAnnotate: Bool = false
+    ) {
         if AfterCaptureActions.isEnabled(.copy, for: type) {
             switch type {
             case .screenshot: _ = copyImageToClipboard(url)
@@ -744,7 +747,7 @@ final class CaptureShelf {
 
         switch type {
         case .screenshot:
-            if AfterCaptureActions.isEnabled(.annotate, for: type) {
+            if !suppressAnnotate, AfterCaptureActions.isEnabled(.annotate, for: type) {
                 if let itemID { engage(itemID) }
                 CaptureShelfPresenter.shared.onAnnotate?(url)
             }
