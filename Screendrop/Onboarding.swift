@@ -156,6 +156,7 @@ extension CaptureHotkeyAction {
         case .screenRecording: "Record screen"
         case .previousArea: "Capture previous area"
         case .library: "Open library"
+        case .historyBar: "History bar"
         }
     }
 
@@ -168,6 +169,7 @@ extension CaptureHotkeyAction {
         case .screenRecording: "record.circle"
         case .previousArea: "arrow.counterclockwise.square"
         case .library: "square.grid.2x2"
+        case .historyBar: "rectangle.stack"
         }
     }
 }

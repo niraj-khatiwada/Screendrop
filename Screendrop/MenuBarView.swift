@@ -63,6 +63,12 @@ struct MenuBarView: View {
                 Label("Open Library", systemImage: "square.grid.2x2")
             }
 
+            Button {
+                HistoryBarPresenter.shared.toggle()
+            } label: {
+                Label("History Bar", systemImage: "rectangle.stack")
+            }
+
             Menu {
                 projectsMenuContent
             } label: {

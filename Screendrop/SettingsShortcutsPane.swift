@@ -31,6 +31,7 @@ struct ShortcutsSettingsPane: View {
 
             Section {
                 row(for: .library)
+                row(for: .historyBar)
             } header: {
                 Text("General")
             }
@@ -101,6 +102,7 @@ struct ShortcutsSettingsPane: View {
         case .screenRecording: "Record Screen"
         case .previousArea: "Capture Previous Area"
         case .library: "Open Library"
+        case .historyBar: "History Bar"
         }
     }
 

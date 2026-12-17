@@ -23,6 +23,7 @@ enum ScreendropPreferences {
     static let textCaptureHotkeyKey = "captureHotkey.textCapture"
     static let previousAreaHotkeyKey = "captureHotkey.previousArea"
     static let libraryHotkeyKey = "captureHotkey.library"
+    static let historyBarHotkeyKey = "captureHotkey.historyBar"
     static let screenRecordingHotkeyKey = "captureHotkey.screenRecording"
     static let playSoundsKey = "playSounds"
     static let showMenuBarIconKey = "showMenuBarIcon"

@@ -252,6 +252,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 CaptureCoordinator.shared.captureArea()
             case "capture-text":
                 CaptureCoordinator.shared.captureText()
+            case "history-bar":
+                HistoryBarPresenter.shared.toggle()
             case "record-screen":
                 // Showing the picker mid-recording would swap out the
                 // recording bar, so the same link stops it instead.
@@ -264,6 +266,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ScreenRecordingManager.shared.stopRecording()
             case "open-library":
                 CaptureLibraryModel.shared.show()
+            case "history-bar":
+                HistoryBarPresenter.shared.toggle()
             case "open-settings":
                 SettingsWindowController.show(tab: settingsTab(from: url))
             default:
