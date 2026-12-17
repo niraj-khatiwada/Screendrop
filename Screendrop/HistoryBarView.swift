@@ -110,7 +110,7 @@ struct HistoryBarView: View {
         switch model.filter {
         case .all: "No captures yet"
         case .screenshots: "No screenshots yet"
-        case .videos: "No recordings yet"
+        case .recordings: "No recordings yet"
         }
     }
 }

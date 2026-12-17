@@ -9,12 +9,13 @@
 
 import AppKit
 import Observation
+import OSLog
 import SwiftUI
 
 nonisolated enum HistoryBarFilter: String, CaseIterable, Identifiable, Sendable {
     case all
     case screenshots
-    case videos
+    case recordings
 
     var id: Self { self }
 
@@ -22,7 +23,7 @@ nonisolated enum HistoryBarFilter: String, CaseIterable, Identifiable, Sendable 
         switch self {
         case .all: "All"
         case .screenshots: "Screenshots"
-        case .videos: "Videos"
+        case .recordings: "Recordings"
         }
     }
 }
@@ -31,6 +32,7 @@ nonisolated enum HistoryBarFilter: String, CaseIterable, Identifiable, Sendable 
 @Observable
 final class HistoryBarModel {
     static let shared = HistoryBarModel()
+    private static let logger = Logger(subsystem: "com.fayazahmed.Screendrop", category: "HistoryBar")
 
     var filter: HistoryBarFilter = .all
     /// Cards dismissed from this presentation of the bar. Cleared on the
@@ -52,7 +54,7 @@ final class HistoryBarModel {
                 switch filter {
                 case .all: true
                 case .screenshots: !item.isVideo
-                case .videos: item.isVideo
+                case .recordings: item.isVideo
                 }
             }
             .sorted { $0.createdAt > $1.createdAt }
@@ -128,11 +130,22 @@ final class HistoryBarModel {
         case .video:
             Task {
                 do {
-                    let deliverable = try await RecordingDeliverable.resolve(for: item.url)
+                    // Resolve (and render when stale) through the same path
+                    // the shelf uses; the card shows "Preparing" meanwhile.
+                    let deliverable = try await prepareDeliverable(item)
                     try VideoFileActions.copyToClipboard(from: deliverable)
                     flash(.copied, on: id)
                 } catch {
-                    flash(.failed("Couldn’t Copy"), on: id)
+                    Self.logger.error("Video copy failed: \(error.localizedDescription, privacy: .public)")
+                    // If flattening the deliverable failed, the session's
+                    // raw screen master is still a copyable movie.
+                    if let session = RecordingDeliverable.session(for: item.url),
+                       FileManager.default.fileExists(atPath: session.screenURL.path),
+                       (try? VideoFileActions.copyToClipboard(from: session.screenURL)) != nil {
+                        flash(.copied, on: id)
+                    } else {
+                        flash(.failed("Couldn’t Copy"), on: id)
+                    }
                 }
             }
         }
@@ -198,7 +211,7 @@ final class HistoryBarModel {
                 guard let self else { return }
                 do {
                     if item.isVideo {
-                        let deliverable = try await RecordingDeliverable.resolve(for: item.url)
+                        let deliverable = try await self.prepareDeliverable(item)
                         try await VideoFileActions.save(from: deliverable, to: destination)
                     } else {
                         try ScreenshotFileActions.save(from: item.url, to: destination)
@@ -227,10 +240,11 @@ final class HistoryBarModel {
         case .video:
             Task {
                 do {
-                    let deliverable = try await RecordingDeliverable.resolve(for: item.url)
+                    let deliverable = try await prepareDeliverable(item)
                     HistoryBarPresenter.shared.hide()
                     QuickLookPreviewPresenter.show(url: deliverable)
                 } catch {
+                    Self.logger.error("Video preview failed: \(error.localizedDescription, privacy: .public)")
                     flash(.failed("Couldn’t Preview"), on: id)
                 }
             }
