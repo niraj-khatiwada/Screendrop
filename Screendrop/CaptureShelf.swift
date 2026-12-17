@@ -36,6 +36,9 @@ enum ShelfFlash: Equatable {
     case compressed(summary: String)
     case textCopied(lines: Int)
     case noTextFound
+    /// A history-bar card's copy or save finished; the card stays put.
+    case copied
+    case saved
     /// An action on the card that did not go through, named in a few words.
     case failed(String)
 }

@@ -167,6 +167,10 @@ struct CaptureShelfCard: View {
             status(lines == 1 ? "Copied 1 Line" : "Copied \(lines) Lines") { flashIcon("checkmark") }
         case .noTextFound:
             status("No Text Found") { flashIcon("text.viewfinder") }
+        case .copied:
+            status("Copied") { flashIcon("checkmark") }
+        case .saved:
+            status("Saved") { flashIcon("checkmark") }
         case .failed(let message):
             status(message) { flashIcon("exclamationmark.triangle.fill", tint: Palette.warning) }
         }
@@ -342,7 +346,7 @@ struct CaptureShelfCard: View {
 
 /// A glass control over the frosted card: a circle when its width matches
 /// its height, a capsule otherwise.
-private struct ShelfChipButton<Label: View>: View {
+struct ShelfChipButton<Label: View>: View {
     let help: String
     let width: CGFloat
     let action: () -> Void
