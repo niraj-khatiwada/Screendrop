@@ -74,13 +74,18 @@ final class RecordingProjectStore {
         reload()
     }
 
-    /// Removes the package, the History row, and any preview card together, so
-    /// no surface can disagree about whether a recording exists. The card goes
-    /// first, while its files are still on disk.
+    /// Moves the package to the macOS Trash, then removes the History row and
+    /// any preview card together, so no surface can disagree about whether a
+    /// recording exists. If the move fails, nothing is removed.
     func delete(_ session: RecordingSession) {
+        do {
+            try CaptureTrash.move([session.directoryURL])
+        } catch {
+            print("Failed to move recording to Trash: \(error)")
+            return
+        }
         CaptureShelf.shared.dismissRecordingSession(session.directoryURL)
         ScreenshotHistoryStore.shared.deleteRecordingSession(session)
-        RecordingSessionStore.deleteSession(session)
         reload()
     }
 

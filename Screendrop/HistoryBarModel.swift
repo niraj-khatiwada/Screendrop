@@ -282,31 +282,9 @@ final class HistoryBarModel {
         guard !isOpenInEditor(item) else { return }
         let id = item.id
         let session = item.recordingSession
-        // Move the capture's owned files to the macOS Trash so a delete is
-        // recoverable. A recording's package goes as one folder; a
-        // screenshot takes its preserved base and sidecar with it.
-        let urls: [URL]
-        if let session {
-            urls = [session.directoryURL]
-        } else {
-            urls = [
-                item.url,
-                ScreenshotHistoryStore.baseImageURL(for: item.url),
-                ScreenshotHistoryStore.editDocumentURL(for: item.url),
-            ]
-        }
-        var moved: [(original: URL, trashed: URL)] = []
         do {
-            for url in urls where FileManager.default.fileExists(atPath: url.path) {
-                var destination: NSURL?
-                try FileManager.default.trashItem(at: url, resultingItemURL: &destination)
-                if let destination { moved.append((url, destination as URL)) }
-            }
+            try ScreenshotHistoryStore.shared.trash(item)
         } catch {
-            // Put back whatever already moved, so the capture stays whole.
-            for entry in moved.reversed() {
-                try? FileManager.default.moveItem(at: entry.trashed, to: entry.original)
-            }
             Self.logger.error("Move to Trash failed: \(error.localizedDescription, privacy: .public)")
             flash(.failed("Couldn’t Move to Trash"), on: id)
             return
@@ -320,10 +298,6 @@ final class HistoryBarModel {
             for card in CaptureShelf.shared.items where card.url.standardizedFileURL == url {
                 CaptureShelf.shared.dismiss(id: card.id)
             }
-        }
-        ScreenshotHistoryStore.shared.removeTrashedItems(ids: [id])
-        if item.recordingSessionPath != nil {
-            RecordingProjectStore.shared.reload()
         }
         flashTasks[id]?.cancel()
         flashTasks[id] = nil

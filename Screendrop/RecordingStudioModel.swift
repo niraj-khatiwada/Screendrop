@@ -3551,8 +3551,9 @@ final class RecordingStudioModel {
         flushDraft()
     }
 
-    /// Deletes the whole recording package - footage included - and its
-    /// History entry. Reserved for a project that was never saved.
+    /// Moves the whole recording package - footage included - to the Trash
+    /// and removes its History entry. Reserved for a project that was never
+    /// saved.
     func deleteProject() {
         guard let session else { return }
         teardown()

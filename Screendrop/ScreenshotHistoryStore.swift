@@ -374,6 +374,47 @@ final class ScreenshotHistoryStore {
         return true
     }
 
+    /// Moves a capture's owned files to the macOS Trash (a recording's whole
+    /// session package, or a screenshot's display image, preserved base and
+    /// annotation sidecar) and then drops its History row. Throws, leaving
+    /// everything in place, if the files could not be moved.
+    func trash(_ item: ScreenshotHistoryItem) throws {
+        let urls: [URL]
+        if let recordingSession = item.recordingSession {
+            urls = [recordingSession.directoryURL]
+        } else {
+            urls = [
+                item.url,
+                Self.baseImageURL(for: item.url),
+                Self.editDocumentURL(for: item.url)
+            ]
+        }
+        try CaptureTrash.move(urls)
+
+        let wasRecordingProject = item.recordingSessionPath != nil
+        items.removeAll { $0.id == item.id }
+        saveMetadata()
+        if wasRecordingProject {
+            RecordingProjectStore.shared.reload()
+        }
+    }
+
+    /// Trashes the History capture for `url`, if it is one. Returns false when
+    /// `url` isn't a History capture (e.g. a temporary compressed copy).
+    @discardableResult
+    func trash(url: URL) -> Bool {
+        let standardizedURL = url.standardizedFileURL
+        guard let item = items.first(where: { $0.url.standardizedFileURL == standardizedURL }) else {
+            return false
+        }
+        do {
+            try trash(item)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     func setCloudURL(for fileURL: URL, cloudURL: String) {
         let standardized = fileURL.standardizedFileURL
         guard let index = items.firstIndex(where: { $0.url.standardizedFileURL == standardized }) else {

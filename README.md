@@ -30,6 +30,7 @@ https://github.com/user-attachments/assets/c8d5636a-b03d-4b97-9ef1-e775df75117a
 > - **D** selects the freehand draw tool in the annotation editor and the live overlay.
 > - Whole-canvas zooms (background and card move together with the screen) with independent Snappy/Smooth settle motion for zooms and camera layouts — also submitted upstream as PR #108.
 > - **History Bar**: a frosted strip at the top of the screen with all recent captures, newest first — All / Screenshots / Recordings tabs, and the same hover actions as the capture card. Open it with **⌥H** (customizable in **Settings → Shortcuts → General**) or from the menu bar's **History Bar** item.
+> - Deleting a capture from anywhere — Library, the capture card popup, the History Bar, or Studio's project delete — moves its files to the macOS Trash instead of removing them permanently.
 
 
 <p>

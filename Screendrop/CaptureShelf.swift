@@ -440,11 +440,40 @@ final class CaptureShelf {
 
     func delete(id: ShelfItem.ID) {
         guard let item = item(id: id), !isOpenInEditor(id: id) else { return }
-        if !ScreenshotHistoryStore.shared.delete(url: item.url) {
-            deleteFile(at: item.url)
+        let url = item.url
+        let historyItem = ScreenshotHistoryStore.shared.items.first {
+            $0.url.standardizedFileURL == url.standardizedFileURL
         }
-        if let savedURL = item.savedURL, savedURL != item.url {
-            deleteFile(at: savedURL)
+        var urls: [URL]
+        if let historyItem {
+            if let session = historyItem.recordingSession {
+                urls = [session.directoryURL]
+            } else {
+                urls = [
+                    historyItem.url,
+                    ScreenshotHistoryStore.baseImageURL(for: historyItem.url),
+                    ScreenshotHistoryStore.editDocumentURL(for: historyItem.url),
+                ]
+            }
+        } else {
+            urls = [url]
+        }
+        if let savedURL = item.savedURL,
+           !urls.contains(where: { $0.standardizedFileURL == savedURL.standardizedFileURL }) {
+            urls.append(savedURL)
+        }
+        do {
+            try CaptureTrash.move(urls)
+        } catch {
+            print("Failed to move capture to Trash: \(error)")
+            flash(.failed("Couldn’t Move to Trash"), on: id)
+            return
+        }
+        if let historyItem {
+            ScreenshotHistoryStore.shared.removeTrashedItems(ids: [historyItem.id])
+            if historyItem.recordingSessionPath != nil {
+                RecordingProjectStore.shared.reload()
+            }
         }
         dismiss(id: id)
     }
@@ -842,15 +871,6 @@ final class CaptureShelf {
         } catch {
             print("Failed to auto save: \(error)")
             return nil
-        }
-    }
-
-    private func deleteFile(at url: URL) {
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        do {
-            try FileManager.default.removeItem(at: url)
-        } catch {
-            print("Failed to delete capture: \(error)")
         }
     }
 
